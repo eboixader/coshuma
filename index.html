@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cos Humà CSI – Joc Educatiu 3r ESO</title>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      font-family:'Segoe UI', Arial, sans-serif;
+      background:radial-gradient(ellipse at top, #0d1b3e 0%, #050d1a 60%, #000 100%);
+      min-height:100vh; color:#e0e8ff; overflow-x:hidden;
+    }
+
+    /* STARS */
+    .stars { position:fixed; top:0; left:0; width:100%; height:100%;
+             pointer-events:none; z-index:0; overflow:hidden; }
+    .star  { position:absolute; border-radius:50%; background:#fff;
+             animation:twinkle var(--d,3s) ease-in-out infinite; }
+    @keyframes twinkle { 0%,100%{opacity:.08} 50%{opacity:.55} }
+
+    /* LAYOUT */
+    .wrap  { position:relative; z-index:1; max-width:820px; margin:0 auto; padding:20px 16px; }
+    .screen { display:none; }
+    .screen.active { display:block; }
+    #pw-screen.active, #level-screen.active { display:flex; align-items:center; justify-content:center; }
+
+    /* ══ TYPOGRAPHY ══ */
+    .glow-green { color:#00ffaa; text-shadow:0 0 18px rgba(0,255,170,.55); }
+    .glow-blue  { color:#44aaff; text-shadow:0 0 14px rgba(68,170,255,.4); }
+
+    /* ══ BUTTONS ══ */
+    .btn { display:inline-block; border:none; border-radius:10px;
+           font-weight:700; cursor:pointer; transition:transform .18s, box-shadow .18s; }
+    .btn:hover:not(:disabled) { transform:translateY(-2px); }
+    .btn:disabled { opacity:.38; cursor:not-allowed; transform:none !important; }
+
+    .btn-go    { background:linear-gradient(135deg,#00ffaa,#00cc88); color:#000;
+                 padding:14px 44px; font-size:1.05rem; letter-spacing:1px; }
+    .btn-go:hover:not(:disabled) { box-shadow:0 6px 22px rgba(0,255,170,.45); }
+
+    .btn-next  { background:linear-gradient(135deg,#0088ff,#0055cc); color:#fff;
+                 padding:14px 0; font-size:1.05rem; width:100%; margin-top:22px; border-radius:10px; }
+    .btn-next:hover:not(:disabled) { box-shadow:0 6px 22px rgba(0,120,255,.45); }
+
+    .btn-dl    { background:linear-gradient(135deg,#ff44aa,#cc0077); color:#fff;
+                 padding:13px 30px; font-size:.95rem; margin:7px; border-radius:10px; }
+    .btn-dl:hover { box-shadow:0 6px 22px rgba(255,68,170,.4); }
+
+    .btn-restart { background:linear-gradient(135deg,#aa00ff,#7700bb); color:#fff;
+                   padding:13px 30px; font-size:.95rem; margin:7px; border-radius:10px; }
+    .btn-restart:hover { box-shadow:0 6px 22px rgba(170,0,255,.4); }
+
+    /* ══════════════════════════════════════
+       SCREEN 1 — PASSWORD
+    ══════════════════════════════════════ */
+    #pw-screen { min-height:100vh; }
+    .pw-inner  { text-align:center; max-width:440px; width:100%; padding:20px; }
+    .logo-dna  { font-size:5rem; line-height:1; margin-bottom:10px;
+                 filter:drop-shadow(0 0 20px #00ffaa); }
+    .logo-title { font-size:2.3rem; font-weight:900; letter-spacing:5px; color:#00ffaa;
+                  text-shadow:0 0 24px rgba(0,255,170,.5); }
+    .logo-sub  { color:#88aaff; font-size:.95rem; margin-top:5px; letter-spacing:1px; }
+    .logo-desc { color:#5577aa; font-size:.82rem; margin-top:8px; }
+
+    .pw-box {
+      background:rgba(0,255,170,.04); border:2px solid rgba(0,255,170,.32);
+      border-radius:18px; padding:34px 28px; margin-top:28px;
+      box-shadow:0 0 40px rgba(0,255,170,.1), inset 0 0 20px rgba(0,0,0,.35);
+    }
+    .pw-box h3  { color:#00ffaa; font-size:1.05rem; letter-spacing:2px; margin-bottom:16px; }
+    .field-lbl  { color:#88aaff; font-size:.82rem; text-align:left; margin-bottom:5px;
+                  margin-top:14px; letter-spacing:.5px; }
+    .field-inp  {
+      width:100%; padding:13px; font-size:1rem;
+      background:rgba(0,0,0,.5); border:2px solid #223; border-radius:10px;
+      color:#fff; outline:none; transition:border-color .3s, box-shadow .3s;
+    }
+    .field-inp:focus { border-color:#00ffaa; box-shadow:0 0 12px rgba(0,255,170,.28); }
+    .field-inp.pw-style { font-size:1.25rem; letter-spacing:4px; text-align:center; }
+    .pw-error { color:#ff5566; font-size:.85rem; margin-top:8px; min-height:18px; }
+    .pw-error.hidden { visibility:hidden; }
+
+    /* ══════════════════════════════════════
+       SCREEN 2 — NAME + LEVEL
+    ══════════════════════════════════════ */
+    #level-screen { min-height:100vh; }
+    .level-inner   { max-width:540px; width:100%; padding:20px; }
+    .level-box {
+      background:rgba(68,170,255,.04); border:2px solid rgba(68,170,255,.3);
+      border-radius:18px; padding:34px 28px;
+      box-shadow:0 0 40px rgba(68,170,255,.1);
+    }
+    .level-box h2 { color:#44aaff; font-size:1.5rem; font-weight:800;
+                    letter-spacing:2px; margin-bottom:6px; text-align:center; }
+    .level-box p  { color:#6699bb; font-size:.88rem; text-align:center; margin-bottom:22px; }
+
+    .level-cards { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:20px; }
+    .lc {
+      border:2px solid; border-radius:14px; padding:18px 10px;
+      text-align:center; cursor:pointer; transition:all .2s;
+      background:rgba(255,255,255,.03);
+    }
+    .lc:hover { transform:translateY(-3px); }
+    .lc.sel   { transform:translateY(-3px); }
+
+    .lc-basic   { border-color:#00cc6644; color:#00cc66; }
+    .lc-basic.sel,.lc-basic:hover { border-color:#00cc66; background:rgba(0,204,102,.15);
+                                     box-shadow:0 4px 18px rgba(0,204,102,.3); }
+    .lc-medium  { border-color:#ffbb0044; color:#ffbb00; }
+    .lc-medium.sel,.lc-medium:hover { border-color:#ffbb00; background:rgba(255,187,0,.15);
+                                       box-shadow:0 4px 18px rgba(255,187,0,.3); }
+    .lc-advanced{ border-color:#ff440044; color:#ff4400; }
+    .lc-advanced.sel,.lc-advanced:hover { border-color:#ff4400; background:rgba(255,68,0,.15);
+                                           box-shadow:0 4px 18px rgba(255,68,0,.3); }
+
+    .lc-icon  { font-size:2.2rem; margin-bottom:8px; }
+    .lc-name  { font-size:1rem; font-weight:700; letter-spacing:1px; }
+    .lc-desc  { font-size:.73rem; margin-top:5px; opacity:.75; line-height:1.3; }
+    .lc-stars { font-size:1rem; margin-top:6px; }
+
+    .level-err { color:#ff5566; font-size:.84rem; margin-top:10px; min-height:18px; }
+    .level-err.hidden { visibility:hidden; }
+
+    /* ══════════════════════════════════════
+       SCREEN 3 — GAME
+    ══════════════════════════════════════ */
+    .game-topbar {
+      display:flex; justify-content:space-between; align-items:center;
+      background:rgba(255,255,255,.04); border:1px solid rgba(0,255,170,.22);
+      border-radius:12px; padding:11px 18px; margin-bottom:16px;
+    }
+    .g-info  { font-size:.83rem; color:#88aaff; line-height:1.5; }
+    .g-info strong { color:#e0e8ff; font-size:.98rem; }
+    .g-level-badge {
+      display:inline-block; padding:2px 10px; border-radius:12px;
+      font-size:.72rem; font-weight:700; margin-left:6px;
+    }
+    .lbadge-basic    { background:rgba(0,204,102,.2); color:#00cc66; }
+    .lbadge-medium   { background:rgba(255,187,0,.2); color:#ffbb00; }
+    .lbadge-advanced { background:rgba(255,68,0,.2);  color:#ff6622; }
+    .timer { font-size:1.35rem; font-weight:700; color:#00ffaa;
+             text-shadow:0 0 10px rgba(0,255,170,.4); letter-spacing:2px; }
+
+    .progress-bar  { background:rgba(255,255,255,.08); height:7px; border-radius:4px;
+                     margin-bottom:24px; overflow:hidden; }
+    .progress-fill { height:100%; background:linear-gradient(90deg,#00ffaa,#0099ff);
+                     border-radius:4px; transition:width .5s ease; }
+
+    /* Question card */
+    .q-card {
+      background:rgba(255,255,255,.04); border:1px solid rgba(136,170,255,.22);
+      border-radius:16px; padding:26px 24px; margin-bottom:4px;
+      box-shadow:0 4px 22px rgba(0,0,0,.4);
+      animation:slideIn .28s ease;
+    }
+    @keyframes slideIn { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:none} }
+
+    .q-topic { font-size:.73rem; color:#88aaff; text-transform:uppercase;
+               letter-spacing:2px; margin-bottom:5px; }
+    .q-badge { display:inline-block; padding:3px 11px; border-radius:20px;
+               font-size:.7rem; font-weight:700; margin-bottom:13px; letter-spacing:.5px; }
+    .badge-test  { background:rgba(0,170,255,.18); color:#00aaff; border:1px solid #00aaff44; }
+    .badge-vf    { background:rgba(255,187,0,.18);  color:#ffbb00; border:1px solid #ffbb0044; }
+    .badge-curta { background:rgba(255,68,170,.18); color:#ff44aa; border:1px solid #ff44aa44; }
+    .badge-ordre { background:rgba(136,255,0,.18);  color:#88ff00; border:1px solid #88ff0044; }
+
+    .q-text { font-size:1.12rem; color:#fff; line-height:1.65; margin-bottom:20px; }
+
+    /* Options */
+    .opts { display:grid; gap:9px; }
+    .opt-btn {
+      background:rgba(255,255,255,.05); border:2px solid rgba(255,255,255,.1);
+      border-radius:10px; padding:12px 17px; color:#d0d8ff; font-size:.98rem;
+      cursor:pointer; text-align:left; transition:all .18s;
+    }
+    .opt-btn:hover:not(.locked) { background:rgba(0,255,170,.1); border-color:#00ffaa88; }
+    .opt-btn.sel { background:rgba(0,255,170,.18); border-color:#00ffaa; color:#00ffaa; font-weight:600; }
+
+    /* True/False */
+    .tf-row { display:flex; gap:14px; justify-content:center; }
+    .tf-btn {
+      flex:1; max-width:200px; padding:17px 10px; font-size:1.1rem;
+      font-weight:700; border:2px solid; border-radius:12px; cursor:pointer; transition:all .18s;
+    }
+    .tf-btn:hover:not(.locked) { transform:scale(1.04); }
+    .tf-true  { background:rgba(0,255,170,.1);  border-color:#00ffaa88; color:#00ffaa; }
+    .tf-false { background:rgba(255,68,68,.1);  border-color:#ff444488; color:#ff4444; }
+    .tf-btn.sel-true  { background:rgba(0,255,170,.35); border-color:#00ffaa; }
+    .tf-btn.sel-false { background:rgba(255,68,68,.35);  border-color:#ff4444; }
+
+    /* Short answer */
+    .sa-input {
+      width:100%; padding:13px; font-size:1.02rem;
+      background:rgba(0,0,0,.5); border:2px solid rgba(255,255,255,.18);
+      border-radius:10px; color:#fff; outline:none; transition:border-color .3s;
+    }
+    .sa-input:focus { border-color:#ff44aa; box-shadow:0 0 12px rgba(255,68,170,.22); }
+    .sa-hint { font-size:.8rem; color:#88aaff; margin-top:7px; }
+
+    /* Ordering */
+    .ord-hint  { font-size:.82rem; color:#88aaff; margin-bottom:12px; }
+    .ord-items { display:flex; flex-direction:column; gap:7px; }
+    .ord-item  {
+      background:rgba(255,255,255,.05); border:2px solid rgba(136,255,0,.28);
+      border-radius:8px; padding:10px 14px; cursor:pointer; display:flex;
+      align-items:center; gap:9px; transition:all .18s;
+    }
+    .ord-item:hover:not(.placed) { background:rgba(136,255,0,.12); border-color:#88ff00; }
+    .ord-item.placed { opacity:.32; cursor:default; pointer-events:none; }
+    .ord-sel-title { color:#88ff00; font-size:.8rem; font-weight:700;
+                     margin:12px 0 7px; padding-top:12px;
+                     border-top:1px solid rgba(255,255,255,.1); }
+    .ord-sel-item {
+      background:rgba(136,255,0,.1); border:1px solid rgba(136,255,0,.35);
+      border-radius:8px; padding:9px 13px; display:flex; align-items:center;
+      gap:9px; cursor:pointer; transition:background .18s;
+    }
+    .ord-sel-item:hover { background:rgba(255,68,68,.2); border-color:#ff4444; }
+    .ord-num { width:25px; height:25px; border-radius:50%; background:#88ff00; color:#000;
+               font-weight:700; font-size:.82rem; display:flex; align-items:center;
+               justify-content:center; flex-shrink:0; }
+
+    /* ══════════════════════════════════════
+       SCREEN 4 — RESULTS
+    ══════════════════════════════════════ */
+    .res-header  { text-align:center; margin-bottom:32px; }
+    .res-medal   { font-size:3.8rem; margin-bottom:9px;
+                   filter:drop-shadow(0 0 16px gold); }
+    .res-title   { font-size:2rem; font-weight:900; color:#00ffaa;
+                   text-shadow:0 0 20px rgba(0,255,170,.4); letter-spacing:3px; }
+    .res-student { font-size:1.05rem; color:#88aaff; margin-top:5px; }
+    .res-sub     { color:#6699bb; font-size:.9rem; margin-top:8px; }
+
+    .score-ring {
+      width:145px; height:145px; border-radius:50%; border:6px solid #00ffaa;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      margin:0 auto 28px; box-shadow:0 0 28px rgba(0,255,170,.32);
+    }
+    .score-pct { font-size:2.3rem; font-weight:900; color:#00ffaa; line-height:1; }
+    .score-lbl { font-size:.75rem; color:#88aaff; margin-top:4px; letter-spacing:1px; }
+
+    .stats-row { display:grid; grid-template-columns:repeat(3,1fr); gap:13px; margin-bottom:28px; }
+    .stat-box  { background:rgba(255,255,255,.04); border-radius:12px;
+                 padding:18px 8px; text-align:center; border:1px solid rgba(255,255,255,.08); }
+    .stat-n    { font-size:2.3rem; font-weight:900; }
+    .stat-ok .stat-n { color:#00ffaa; }
+    .stat-ko .stat-n { color:#ff4444; }
+    .stat-tm .stat-n { color:#ffbb00; font-size:1.5rem; }
+    .stat-lbl  { font-size:.8rem; color:#88aaff; margin-top:3px; }
+
+    .detail-sect h3 {
+      color:#88aaff; font-size:.95rem; letter-spacing:1px;
+      padding-bottom:9px; border-bottom:1px solid rgba(255,255,255,.1); margin-bottom:9px;
+    }
+    .detail-row {
+      display:flex; justify-content:space-between; align-items:flex-start;
+      gap:12px; padding:9px 0; border-bottom:1px solid rgba(255,255,255,.05);
+    }
+    .detail-txt { flex:1; font-size:.85rem; color:#bbc; line-height:1.5; }
+    .detail-txt strong { color:#d0d8ff; }
+    .ico-ok { color:#00ffaa; font-size:1.25rem; }
+    .ico-ko { color:#ff4444; font-size:1.25rem; }
+
+    .topic-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:9px; margin-bottom:26px; }
+    .topic-row  {
+      background:rgba(255,255,255,.04); border-radius:8px; padding:9px 13px;
+      display:flex; justify-content:space-between; align-items:center;
+      border:1px solid rgba(255,255,255,.07);
+    }
+    .topic-name  { font-size:.83rem; color:#ccd; }
+    .topic-score { font-size:.88rem; font-weight:700; }
+    .ts-full { color:#00ffaa; } .ts-part { color:#ffbb00; } .ts-zero { color:#ff4444; }
+
+    .res-btns { text-align:center; margin-top:26px; }
+
+    /* scrollbar */
+    ::-webkit-scrollbar { width:5px; }
+    ::-webkit-scrollbar-track { background:#0a0a1a; }
+    ::-webkit-scrollbar-thumb { background:#334; border-radius:3px; }
+  </style>
+</head>
+<body>
+
+<!-- Stars -->
+<div class="stars" id="stars"></div>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 1 · PASSWORD
+══════════════════════════════════════════ -->
+<div id="pw-screen" class="screen active">
+  <div class="wrap">
+    <div class="pw-inner" style="margin:0 auto;">
+      <div class="logo-dna">🧬</div>
+      <div class="logo-title">COS HUMÀ CSI</div>
+      <div class="logo-sub">Joc Educatiu · 3r ESO · Biologia</div>
+      <div class="logo-desc">20 preguntes · 8 temes · 3 nivells de dificultat</div>
+
+      <div class="pw-box">
+        <h3>🔐 ACCÉS RESTRINGIT</h3>
+        <div class="field-lbl">Contrasenya d'accés</div>
+        <input class="field-inp pw-style" type="password" id="pw-input"
+               placeholder="••••••••••" maxlength="20" autocomplete="off"
+               onkeydown="if(event.key==='Enter')checkPw()">
+        <div id="pw-err" class="pw-error hidden">❌ Contrasenya incorrecta. Torna-ho a intentar.</div>
+        <br>
+        <button class="btn btn-go" onclick="checkPw()" style="margin-top:16px;">
+          ACCEDIR →
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 2 · NAME + LEVEL
+══════════════════════════════════════════ -->
+<div id="level-screen" class="screen">
+  <div class="wrap">
+    <div class="level-inner" style="margin:0 auto;">
+      <div class="level-box">
+        <h2>🔬 IDENTIFICACIÓ DE L'INVESTIGADOR</h2>
+        <p>Introdueix el teu nom i tria el nivell de dificultat</p>
+
+        <div class="field-lbl">Nom de l'alumne/a</div>
+        <input class="field-inp" type="text" id="name-input"
+               placeholder="Escriu el teu nom aquí..."
+               maxlength="50" autocomplete="off"
+               onkeydown="if(event.key==='Enter')startLevel()">
+
+        <div class="field-lbl" style="margin-top:20px;">Nivell de dificultat</div>
+        <div class="level-cards">
+          <div class="lc lc-basic" id="lc-basic" onclick="selectLevel('basic')">
+            <div class="lc-icon">🌱</div>
+            <div class="lc-name">BÀSIC</div>
+            <div class="lc-stars">⭐</div>
+            <div class="lc-desc">Conceptes fonamentals i vocabulari bàsic</div>
+          </div>
+          <div class="lc lc-medium" id="lc-medium" onclick="selectLevel('medium')">
+            <div class="lc-icon">⚗️</div>
+            <div class="lc-name">MITJÀ</div>
+            <div class="lc-stars">⭐⭐</div>
+            <div class="lc-desc">Comprensió i aplicació dels continguts</div>
+          </div>
+          <div class="lc lc-advanced" id="lc-advanced" onclick="selectLevel('advanced')">
+            <div class="lc-icon">🧠</div>
+            <div class="lc-name">AVANÇAT</div>
+            <div class="lc-stars">⭐⭐⭐</div>
+            <div class="lc-desc">Anàlisi, detall i raonament científic</div>
+          </div>
+        </div>
+
+        <div id="level-err" class="level-err hidden">
+          ⚠️ Introdueix el teu nom i tria un nivell per continuar.
+        </div>
+
+        <button class="btn btn-go" onclick="startLevel()"
+                style="width:100%; margin-top:22px; padding:14px;">
+          INICIAR INVESTIGACIÓ →
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 3 · GAME
+══════════════════════════════════════════ -->
+<div id="game-screen" class="screen">
+  <div class="wrap">
+    <div class="game-topbar">
+      <div class="g-info">
+        <div>
+          👤 <span id="g-name">—</span>
+          <span class="g-level-badge" id="g-lbadge">BÀSIC</span>
+        </div>
+        <strong>Pregunta <span id="qnum">1</span> de 20</strong>
+      </div>
+      <div class="timer">⏱ <span id="timer-disp">00:00</span></div>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="prog-fill" style="width:0%"></div>
+    </div>
+    <div id="q-container"></div>
+    <button class="btn btn-next" id="btn-next" onclick="nextQ()" disabled>
+      Següent pregunta →
+    </button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 4 · RESULTS
+══════════════════════════════════════════ -->
+<div id="results-screen" class="screen">
+  <div class="wrap">
+    <div class="res-header">
+      <div class="res-medal" id="r-medal">🏆</div>
+      <div class="res-title">INVESTIGACIÓ COMPLETADA</div>
+      <div class="res-student" id="r-student"></div>
+      <div class="res-sub"    id="r-sub"></div>
+    </div>
+
+    <div class="score-ring">
+      <div class="score-pct" id="r-pct">—</div>
+      <div class="score-lbl">NOTA</div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-box stat-ok">
+        <div class="stat-n" id="r-ok">0</div>
+        <div class="stat-lbl">✅ Encertades</div>
+      </div>
+      <div class="stat-box stat-ko">
+        <div class="stat-n" id="r-ko">0</div>
+        <div class="stat-lbl">❌ Fallades</div>
+      </div>
+      <div class="stat-box stat-tm">
+        <div class="stat-n" id="r-time">—</div>
+        <div class="stat-lbl">⏱ Temps emprat</div>
+      </div>
+    </div>
+
+    <div class="detail-sect" style="margin-bottom:22px;">
+      <h3>📊 RESULTATS PER TEMA</h3>
+      <div class="topic-grid" id="r-topics"></div>
+    </div>
+
+    <div class="detail-sect">
+      <h3>📋 DETALL DE LES RESPOSTES</h3>
+      <div id="r-detail"></div>
+    </div>
+
+    <div class="res-btns">
+      <button class="btn btn-dl"      onclick="downloadReport()">📥 Descarregar Informe</button>
+      <button class="btn btn-restart" onclick="restartGame()">🔄 Tornar a Jugar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ────────────────────────────────────────────
+   STARFIELD
+──────────────────────────────────────────── */
+(function(){
+  const c = document.getElementById('stars');
+  for(let i=0;i<130;i++){
+    const s = document.createElement('div');
+    s.className = 'star';
+    const sz = Math.random()*2.4+0.4;
+    s.style.cssText = `width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--d:${2+Math.random()*5}s;animation-delay:${Math.random()*6}s`;
+    c.appendChild(s);
+  }
+})();
+
+/* ────────────────────────────────────────────
+   QUESTION BANKS
+──────────────────────────────────────────── */
+
+/* ══ NIVELL BÀSIC ═══════════════════════════ */
+const Q_BASIC = [
+  // APARELL DIGESTIU (3)
+  { topic:"Aparell Digestiu", type:"test",
+    text:"Quin és l'orifici d'entrada de l'aparell digestiu, on s'ingereix l'aliment?",
+    opts:["Estómac","Esòfag","Boca","Faringe"], correct:2 },
+  { topic:"Aparell Digestiu", type:"vf",
+    text:"L'estómac és un òrgan en forma de sac que forma part del tub digestiu.",
+    correct:true,
+    explain:"CORRECTE! L'estómac és un sac de parets gruixudes d'uns 2,5 litres de capacitat situat entre l'esòfag i l'intestí prim." },
+  { topic:"Aparell Digestiu", type:"ordre",
+    text:"Ordena els òrgans del tub digestiu en l'ordre per on passa l'aliment:",
+    items:["Intestí prim","Boca","Intestí gros","Estómac"],
+    correct:["Boca","Estómac","Intestí prim","Intestí gros"] },
+
+  // APARELL RESPIRATORI (3)
+  { topic:"Aparell Respiratori", type:"test",
+    text:"Quin gas capta el nostre cos de l'aire per poder viure?",
+    opts:["Nitrogen (N₂)","Diòxid de carboni (CO₂)","Oxigen (O₂)","Vapor d'aigua"],
+    correct:2 },
+  { topic:"Aparell Respiratori", type:"vf",
+    text:"Quan espirem, expulsem diòxid de carboni (CO₂) a l'exterior.",
+    correct:true,
+    explain:"CORRECTE! Durant l'espiració, els pulmons expulsen aire ric en CO₂ produït durant la respiració cel·lular." },
+  { topic:"Aparell Respiratori", type:"curta",
+    text:"Com s'anomena el múscul en forma de cúpula situat sota els pulmons que controla la respiració?",
+    correct:["diafragma"] },
+
+  // APARELL LOCOMOTOR (2)
+  { topic:"Aparell Locomotor", type:"test",
+    text:"Quin sistema és el responsable de moure els ossos i permetre el nostre desplaçament?",
+    opts:["Sistema digestiu","Sistema nerviós","Sistema muscular","Sistema excretor"],
+    correct:2 },
+  { topic:"Aparell Locomotor", type:"vf",
+    text:"Els ossos són estructures vives formades per cèl·lules, no per matèria inert.",
+    correct:true,
+    explain:"CORRECTE! Els ossos estan formats per cèl·lules vives (osteoblasts i osteòcits) i per matèria mineral (fosfat càlcic)." },
+
+  // SISTEMA ENDOCRÍ (3)
+  { topic:"Sistema Endocrí", type:"test",
+    text:"Les glàndules endocrines segreguen substàncies a la sang que controlen l'activitat del cos. Com s'anomenen?",
+    opts:["Enzims","Hormones","Neurotransmissors","Anticossos"],
+    correct:1 },
+  { topic:"Sistema Endocrí", type:"vf",
+    text:"La glàndula hipòfisi és de la mida d'un pèsol i es troba sota l'hipotàlem, al cervell.",
+    correct:true,
+    explain:"CORRECTE! La hipòfisi és una glàndula molt petita (mida d'un pèsol) que dirigeix pràcticament tot el sistema endocrí." },
+  { topic:"Sistema Endocrí", type:"test",
+    text:"Quina glàndula endocrina es troba a la base del coll i regula el metabolisme cel·lular?",
+    opts:["Suprarrenal","Pàncrees","Tiroides","Hipòfisi"],
+    correct:2 },
+
+  // APARELL CIRCULATORI (2)
+  { topic:"Aparell Circulatori", type:"test",
+    text:"Quin òrgan és el responsable de bombejar la sang per tot el cos?",
+    opts:["Pulmó","Ronyó","Cor","Fetge"],
+    correct:2 },
+  { topic:"Aparell Circulatori", type:"vf",
+    text:"Les artèries porten la sang des del cor cap als òrgans del cos.",
+    correct:true,
+    explain:"CORRECTE! Les artèries surten del cor i porten sang cap als òrgans (tot i que l'artèria pulmonar porta sang pobra en O₂)." },
+
+  // APARELL EXCRETOR (2)
+  { topic:"Aparell Excretor", type:"test",
+    text:"Quins òrgans filtren la sang per eliminar substàncies de rebuig i produir l'orina?",
+    opts:["Pulmons","Ronyons","Intestins","Fetge"],
+    correct:1 },
+  { topic:"Aparell Excretor", type:"vf",
+    text:"L'orina s'emmagatzema a la bufeta urinària fins que s'expulsa per la uretra.",
+    correct:true,
+    explain:"CORRECTE! El camí de l'orina és: ronyons → urèters → bufeta urinària → uretra → exterior." },
+
+  // APARELL REPRODUCTOR (3)
+  { topic:"Aparell Reproductor", type:"test",
+    text:"Com s'anomenen les cèl·lules reproductores masculines?",
+    opts:["Òvuls","Zigots","Espermatozoides","Fol·licles"],
+    correct:2 },
+  { topic:"Aparell Reproductor", type:"vf",
+    text:"Les dones produeixen òvuls als ovaris.",
+    correct:true,
+    explain:"CORRECTE! Els ovaris produeixen els òvuls (gàmetes femenins) i també hormones com els estrògens." },
+  { topic:"Aparell Reproductor", type:"curta",
+    text:"Com s'anomena l'òrgan de l'aparell reproductor femení on es desenvolupa el fetus durant l'embaràs?",
+    correct:["úter","uter","matriu","uterus"] },
+
+  // SISTEMA NERVIÓS (2)
+  { topic:"Sistema Nerviós", type:"test",
+    text:"Quin és l'òrgan principal del sistema nerviós central, on resideix la memòria i el pensament?",
+    opts:["Medul·la espinal","Cervell","Nervis","Ganglis"],
+    correct:1 },
+  { topic:"Sistema Nerviós", type:"vf",
+    text:"Les neurones són les cèl·lules especialitzades del sistema nerviós.",
+    correct:true,
+    explain:"CORRECTE! Les neurones són les cèl·lules del teixit nerviós, especialitzades en transmetre impulsos elèctrics." }
+];
+
+/* ══ NIVELL MITJÀ ════════════════════════════ */
+const Q_MEDIUM = [
+  // APARELL DIGESTIU (3)
+  { topic:"Aparell Digestiu", type:"test",
+    text:"L'estómac es comunica amb la primera part de l'intestí prim a través d'un esfínter anomenat...",
+    opts:["Càrdia","Pílor","Ampul·la de Vater","Vàlvula ileo-cecal"], correct:1 },
+  { topic:"Aparell Digestiu", type:"vf",
+    text:"El pàncrees és exclusivament una glàndula exocrina, ja que sols segrega suc pancreàtic al duodè.",
+    correct:false,
+    explain:"FALS! El pàncrees té doble funció: EXOCRINA (suc pancreàtic) i ENDOCRINA (insulina i glucagó a la sang)." },
+  { topic:"Aparell Digestiu", type:"ordre",
+    text:"Ordena les etapes del procés digestiu de la primera a l'última:",
+    items:["Absorció","Defecació","Ingestió","Digestió"],
+    correct:["Ingestió","Digestió","Absorció","Defecació"] },
+
+  // APARELL RESPIRATORI (3)
+  { topic:"Aparell Respiratori", type:"test",
+    text:"Durant la INSPIRACIÓ, el diafragma...",
+    opts:["Ascendeix, reduint la cavitat toràcica","Es manté completament immòbil",
+          "Descendeix, augmentant la capacitat de la caixa toràcica",
+          "Es contrau lateralment cap a les costelles"], correct:2 },
+  { topic:"Aparell Respiratori", type:"vf",
+    text:"El pulmó dret té tres lòbuls i el pulmó esquerre té dos lòbuls.",
+    correct:true,
+    explain:"CORRECTE! El pulmó DRET té 3 lòbuls i el pulmó ESQUERRE té 2 lòbuls." },
+  { topic:"Aparell Respiratori", type:"curta",
+    text:"Com s'anomenen les petites expansions globoses dels sàculs pulmonars on es produeix l'intercanvi de gasos?",
+    correct:["alvèols","alveols","alvèols pulmonars","alveols pulmonars","alveolos","alveolos pulmonares"] },
+
+  // APARELL LOCOMOTOR (2)
+  { topic:"Aparell Locomotor", type:"test",
+    text:"Quina estructura de teixit conjuntiu uneix els músculs amb els ossos?",
+    opts:["Lligament","Cartílag","Tendó","Medul·la òssia"], correct:2 },
+  { topic:"Aparell Locomotor", type:"vf",
+    text:"L'esquelet humà adult està format per un total de 206 ossos.",
+    correct:true,
+    explain:"CORRECTE! L'esquelet humà adult té exactament 206 ossos." },
+
+  // SISTEMA ENDOCRÍ (3)
+  { topic:"Sistema Endocrí", type:"test",
+    text:"Quina hormona produeix el pàncrees per facilitar que les cèl·lules captin la glucosa de la sang?",
+    opts:["Glucagó","Adrenalina","Insulina","Tiroxina"], correct:2 },
+  { topic:"Sistema Endocrí", type:"vf",
+    text:"Les hormones, a diferència del sistema nerviós, produeixen respostes lentes i de llarga durada.",
+    correct:true,
+    explain:"CORRECTE! Les hormones produeixen respostes LENTES i LLARGUES; el sistema nerviós genera respostes ràpides i breus." },
+  { topic:"Sistema Endocrí", type:"curta",
+    text:"Com s'anomena la malaltia que es produeix per manca o escassesa de producció d'insulina?",
+    correct:["diabetis","diabetis mellitus","diabetes","diabetes mellitus"] },
+
+  // APARELL CIRCULATORI (2)
+  { topic:"Aparell Circulatori", type:"test",
+    text:"Quin vas sanguini transporta sang RICA en oxigen des dels pulmons fins al cor?",
+    opts:["Artèria pulmonar","Vena cava","Artèria aorta","Vena pulmonar"], correct:3 },
+  { topic:"Aparell Circulatori", type:"vf",
+    text:"Les artèries SEMPRE transporten sang rica en oxigen i les venes SEMPRE transporten sang pobra en oxigen.",
+    correct:false,
+    explain:"FALS! L'artèria pulmonar porta sang POBRA en O₂ (cor→pulmons) i la vena pulmonar porta sang RICA en O₂ (pulmons→cor)." },
+
+  // APARELL EXCRETOR (2)
+  { topic:"Aparell Excretor", type:"test",
+    text:"En quina estructura del nefró es realitza la filtració de la sang per formar l'orina primària?",
+    opts:["Túbul contornejat proximal","Nansa de Henle","Corpuscle de Malpighi","Túbul col·lector"],
+    correct:2 },
+  { topic:"Aparell Excretor", type:"vf",
+    text:"La principal funció de la suor és l'excreció de substàncies de rebuig com la urea.",
+    correct:false,
+    explain:"FALS! La principal funció de la suor és REGULAR LA TEMPERATURA CORPORAL. L'excreció és una funció secundària." },
+
+  // APARELL REPRODUCTOR (3)
+  { topic:"Aparell Reproductor", type:"test",
+    text:"On s'emmagatzemen els espermatozoides, una vegada formats als testicles, fins a l'ejaculació?",
+    opts:["Vesícules seminals","Conducte deferent","Pròstata","Epidídim"], correct:3 },
+  { topic:"Aparell Reproductor", type:"vf",
+    text:"La menstruació es produeix quan un òvul no ha estat fecundat i l'endometri uterí es desprèn parcialment.",
+    correct:true,
+    explain:"CORRECTE! Cada mes sense fecundació, l'endometri es desprèn (menstruació) i es regenera en uns 5 dies." },
+  { topic:"Aparell Reproductor", type:"ordre",
+    text:"Ordena el recorregut dels espermatozoides des de la seva formació fins a l'ejaculació:",
+    items:["Conducte deferent","Uretra","Testicle (conductes seminals)","Epidídim","Conducte ejaculador"],
+    correct:["Testicle (conductes seminals)","Epidídim","Conducte deferent","Conducte ejaculador","Uretra"] },
+
+  // SISTEMA NERVIÓS (2)
+  { topic:"Sistema Nerviós", type:"test",
+    text:"Quina part de l'encèfal s'encarrega principalment de controlar l'equilibri corporal i la coordinació dels moviments?",
+    opts:["Cervell","Bulb raquidi","Hipotàlem","Cerebel"], correct:3 },
+  { topic:"Sistema Nerviós", type:"vf",
+    text:"Les neurones sensitives condueixen l'impuls nerviós des del sistema nerviós central cap als músculs i les glàndules.",
+    correct:false,
+    explain:"FALS! Les neurones MOTORES porten l'impuls del SNC cap als músculs. Les SENSITIVES el porten dels receptors cap al SNC." }
+];
+
+/* ══ NIVELL AVANÇAT ══════════════════════════ */
+const Q_ADVANCED = [
+  // APARELL DIGESTIU (3)
+  { topic:"Aparell Digestiu", type:"test",
+    text:"L'enzim ptialina present a la saliva degrada específicament quin tipus de molècula nutritiva?",
+    opts:["Proteïnes","Greixos (lípids)","Midó (glúcids)","Àcids nucleics"],
+    correct:2 },
+  { topic:"Aparell Digestiu", type:"vf",
+    text:"La bilis, produïda pel fetge, és responsable de la DIGESTIÓ QUÍMICA dels greixos gràcies als seus enzims lipasa.",
+    correct:false,
+    explain:"FALS! La bilis fa l'EMULSIÓ dels greixos (els dispersa en gotes petites), però NO els digereix químicament. La digestió química la fa la lipasa pancreàtica." },
+  { topic:"Aparell Digestiu", type:"ordre",
+    text:"Ordena les parts de l'intestí prim de la primera a la darrera (des de l'estómac fins a l'intestí gros):",
+    items:["Ili","Jejú","Duodè"],
+    correct:["Duodè","Jejú","Ili"] },
+
+  // APARELL RESPIRATORI (3)
+  { topic:"Aparell Respiratori", type:"test",
+    text:"La capacitat pulmonar total (CPT) d'un home adult és aproximadament de...",
+    opts:["1,5 litres","4,5 litres","6 litres","10 litres"],
+    correct:2 },
+  { topic:"Aparell Respiratori", type:"vf",
+    text:"Durant l'intercanvi gasós als alvèols, el CO₂ passa de la sang cap a l'interior dels alvèols, i l'O₂ passa dels alvèols cap a la sang.",
+    correct:true,
+    explain:"CORRECTE! El CO₂ (abundant a la sang) passa als alvèols, i l'O₂ (abundant a l'aire alveolar) passa a la sang. Tot per difusió." },
+  { topic:"Aparell Respiratori", type:"curta",
+    text:"Com s'anomena la malaltia bacteriana produïda pel bacil de Koch que forma cavernes als pulmons?",
+    correct:["tuberculosi","tuberculosis","tbc"] },
+
+  // APARELL LOCOMOTOR (2)
+  { topic:"Aparell Locomotor", type:"test",
+    text:"Quin component mineral representa el major percentatge en pes del teixit ossi?",
+    opts:["Carbonat càlcic (5%)","Fosfat càlcic (60%)","Col·lagen / Osteïna (30%)","Fosfat de magnesi"],
+    correct:1 },
+  { topic:"Aparell Locomotor", type:"vf",
+    text:"L'artritis reumatoide és una malaltia degenerativa dels cartílags articulars causada per l'envelliment.",
+    correct:false,
+    explain:"FALS! La malaltia degenerativa per envelliment és l'ARTROSI. L'artritis REUMATOIDE és crònica, d'origen immunològic desconegut (el sistema immunitari ataca la membrana sinovial)." },
+
+  // SISTEMA ENDOCRÍ (3)
+  { topic:"Sistema Endocrí", type:"test",
+    text:"Com s'anomena el mecanisme pel qual un excés d'hormona en sang fa que la glàndula productora deixi de produir-ne més?",
+    opts:["Estímul nerviós","Retroalimentació (feed-back)","Reflex espinal","Potencial d'acció"],
+    correct:1 },
+  { topic:"Sistema Endocrí", type:"vf",
+    text:"El gegantisme hipofisiari es produeix per un excés d'hormona del creixement en l'edat adulta.",
+    correct:false,
+    explain:"FALS! En l'edat ADULTA, l'excés d'hormona del creixement causa ACROMEGÀLIA (mans, peus i ossos del crani sobrecreixents). El GEGANTISME es produeix durant la infantesa/adolescència." },
+  { topic:"Sistema Endocrí", type:"curta",
+    text:"Com s'anomena la malaltia que consisteix en un creixement excessiu de la glàndula tiroides i ulls sortints, causada per excessiva producció de tiroxina?",
+    correct:["goll","bocio","goiter","hipertiroïdisme","hipertiroidismo"] },
+
+  // APARELL CIRCULATORI (2)
+  { topic:"Aparell Circulatori", type:"test",
+    text:"Quin és el recorregut correcte de la sang en la CIRCULACIÓ PULMONAR (petit circuit)?",
+    opts:[
+      "Cor → Artèria aorta → Cos → Vena cava → Cor",
+      "Cor → Artèria pulmonar → Pulmons → Vena pulmonar → Cor",
+      "Cor → Vena pulmonar → Pulmons → Artèria pulmonar → Cor",
+      "Pulmons → Vena cava → Cor → Artèria aorta → Cos"],
+    correct:1 },
+  { topic:"Aparell Circulatori", type:"vf",
+    text:"La sang que circula per les VENES PULMONARS és pobra en oxigen perquè acaba de passar pel cos.",
+    correct:false,
+    explain:"FALS! Les VENES PULMONARS porten sang RICA en O₂ des dels pulmons cap al cor (és l'única vena del cos amb sang oxigenada)." },
+
+  // APARELL EXCRETOR (2)
+  { topic:"Aparell Excretor", type:"test",
+    text:"En quina etapa de la formació de l'orina s'extreuen del filtrat substàncies útils (glucosa, aminoàcids, ions sodi) per retornar-les a la sang?",
+    opts:["Filtració glomerular","Reabsorció de soluts","Reabsorció d'aigua","Secreció tubular"],
+    correct:1 },
+  { topic:"Aparell Excretor", type:"vf",
+    text:"La urea és una substància útil per al metabolisme cel·lular, per això el cos l'emmagatzema als ronyons.",
+    correct:false,
+    explain:"FALS! La urea és una substància TÒXICA i de REBUIG produïda pel metabolisme de les proteïnes. Els ronyons l'eliminen perquè és perjudicial per a l'organisme." },
+
+  // APARELL REPRODUCTOR (3)
+  { topic:"Aparell Reproductor", type:"test",
+    text:"Quines hormones segreguen els ovaris i regulen els caràcters sexuals femenins secundaris (veu aguda, desenvol. de sins, etc.)?",
+    opts:["Testosterona","Progesterona","Estrògens","FSH (hormona fol·liculoestimulant)"],
+    correct:2 },
+  { topic:"Aparell Reproductor", type:"vf",
+    text:"Si un òvul NO és fecundat, surt a l'exterior recorrent: trompa de Fal·lopi → úter → vagina.",
+    correct:true,
+    explain:"CORRECTE! L'òvul no fecundat recorre la trompa de Fal·lopi, travessa l'úter i surt per la vagina. Al cap de dues setmanes, l'endometri es desprèn (menstruació)." },
+  { topic:"Aparell Reproductor", type:"ordre",
+    text:"Ordena el recorregut de l'òvul des que s'allibera de l'ovari fins que surt a l'exterior (sense fecundació):",
+    items:["Vagina","Trompa de Fal·lopi","Ovari","Úter"],
+    correct:["Ovari","Trompa de Fal·lopi","Úter","Vagina"] },
+
+  // SISTEMA NERVIÓS (2)
+  { topic:"Sistema Nerviós", type:"test",
+    text:"Com s'anomena la zona de connexió funcional entre dues neurones, on els neurotransmissors travessen la fissura sinàptica?",
+    opts:["Axó","Dendrita","Sinapsi","Beina de mielina"],
+    correct:2 },
+  { topic:"Sistema Nerviós", type:"vf",
+    text:"La medul·la espinal presenta substància grisa per FORA i substància blanca per DINS (a diferència de l'encèfal).",
+    correct:true,
+    explain:"CORRECTE! La medul·la espinal té la disposició inversa a l'encèfal: substància GRISA interna i substància BLANCA externa." }
+];
+
+/* ────────────────────────────────────────────
+   GAME STATE
+──────────────────────────────────────────── */
+let curQ      = 0;
+let timerInt  = null;
+let elapsed   = 0;
+let ordSel    = [];
+let answers   = new Array(20).fill(null);
+let activeQ   = [];   // selected question bank
+let selLevel  = '';   // 'basic' | 'medium' | 'advanced'
+let playerName = '';
+
+/* ────────────────────────────────────────────
+   HELPERS
+──────────────────────────────────────────── */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function fmtTime(sec) {
+  const m = Math.floor(sec/60), s = sec%60;
+  return m ? `${m} min ${s} seg` : `${s} seg`;
+}
+
+/* ────────────────────────────────────────────
+   SCREEN 1 · PASSWORD
+──────────────────────────────────────────── */
+function checkPw() {
+  const v   = document.getElementById('pw-input').value.trim().toUpperCase();
+  const err = document.getElementById('pw-err');
+  if (v === 'VILA-REAL') {
+    err.classList.add('hidden');
+    showScreen('level-screen');
+    document.getElementById('name-input').focus();
+  } else {
+    err.classList.remove('hidden');
+    document.getElementById('pw-input').value = '';
+    document.getElementById('pw-input').style.borderColor = '#ff5566';
+    setTimeout(()=>{ document.getElementById('pw-input').style.borderColor=''; }, 2000);
+  }
+}
+
+/* ────────────────────────────────────────────
+   SCREEN 2 · NAME + LEVEL
+──────────────────────────────────────────── */
+function selectLevel(lvl) {
+  selLevel = lvl;
+  ['basic','medium','advanced'].forEach(l => {
+    document.getElementById('lc-'+l).classList.toggle('sel', l===lvl);
+  });
+}
+
+function startLevel() {
+  const name = document.getElementById('name-input').value.trim();
+  const err  = document.getElementById('level-err');
+  if (!name || !selLevel) {
+    err.classList.remove('hidden');
+    return;
+  }
+  err.classList.add('hidden');
+  playerName = name;
+
+  if      (selLevel === 'basic')    activeQ = Q_BASIC;
+  else if (selLevel === 'medium')   activeQ = Q_MEDIUM;
+  else                              activeQ = Q_ADVANCED;
+
+  // Set game header
+  document.getElementById('g-name').textContent = playerName;
+  const badge = document.getElementById('g-lbadge');
+  const lvlMap = { basic:['BÀSIC','lbadge-basic'], medium:['MITJÀ','lbadge-medium'], advanced:['AVANÇAT','lbadge-advanced'] };
+  badge.textContent  = lvlMap[selLevel][0];
+  badge.className    = 'g-level-badge ' + lvlMap[selLevel][1];
+
+  showScreen('game-screen');
+  startGame();
+}
+
+/* ────────────────────────────────────────────
+   TIMER
+──────────────────────────────────────────── */
+function startTimer() {
+  timerInt = setInterval(()=>{
+    elapsed++;
+    const m = String(Math.floor(elapsed/60)).padStart(2,'0');
+    const s = String(elapsed%60).padStart(2,'0');
+    document.getElementById('timer-disp').textContent = m+':'+s;
+  }, 1000);
+}
+function stopTimer() { clearInterval(timerInt); timerInt = null; }
+
+/* ────────────────────────────────────────────
+   GAME
+──────────────────────────────────────────── */
+function startGame() {
+  curQ = 0; elapsed = 0; ordSel = [];
+  answers = new Array(20).fill(null);
+  document.getElementById('timer-disp').textContent = '00:00';
+  startTimer();
+  renderQ();
+}
+
+const TYPE_LABELS = { test:'Tipus Test', vf:'Veritat o Fals', curta:'Resposta Curta', ordre:'Ordenar' };
+const TYPE_BADGES = { test:'badge-test', vf:'badge-vf', curta:'badge-curta', ordre:'badge-ordre' };
+
+function renderQ() {
+  const q = activeQ[curQ];
+  const ua = answers[curQ];
+
+  document.getElementById('qnum').textContent = curQ+1;
+  document.getElementById('prog-fill').style.width = (curQ/20*100)+'%';
+
+  const btnNext = document.getElementById('btn-next');
+  btnNext.disabled  = ua === null;
+  btnNext.textContent = curQ===19 ? 'Finalitzar Joc 🏁' : 'Següent pregunta →';
+
+  let html = `
+    <div class="q-card">
+      <div class="q-topic">🔬 ${q.topic}</div>
+      <span class="q-badge ${TYPE_BADGES[q.type]}">${TYPE_LABELS[q.type]}</span>
+      <div class="q-text">${q.text}</div>`;
+
+  /* TEST */
+  if (q.type === 'test') {
+    html += '<div class="opts">';
+    q.opts.forEach((o,i) => {
+      const sel = ua===i ? 'sel' : '';
+      html += `<button class="opt-btn ${sel}" onclick="pickOpt(${i})">${String.fromCharCode(65+i)}) ${o}</button>`;
+    });
+    html += '</div>';
+  }
+
+  /* V/F */
+  else if (q.type === 'vf') {
+    const sT = ua===true  ? 'sel-true'  : '';
+    const sF = ua===false ? 'sel-false' : '';
+    html += `<div class="tf-row">
+      <button class="tf-btn tf-true  ${sT}" onclick="pickTF(true)">✓ VERITAT</button>
+      <button class="tf-btn tf-false ${sF}" onclick="pickTF(false)">✗ FALS</button>
+    </div>`;
+  }
+
+  /* CURTA */
+  else if (q.type === 'curta') {
+    const val = ua !== null ? ua : '';
+    html += `
+      <input class="sa-input" id="sa-inp" type="text"
+             placeholder="Escriu la teua resposta aquí..."
+             value="${val.replace(/"/g,'&quot;')}"
+             oninput="pickSA(this.value)">
+      <div class="sa-hint">💡 Escriu les paraules clau de la resposta</div>`;
+  }
+
+  /* ORDRE */
+  else if (q.type === 'ordre') {
+    ordSel = ua ? [...ua] : [];
+    const remaining = q.items.filter(it => !ordSel.includes(it));
+
+    html += `<div class="ord-hint">👆 Fes clic als elements per col·locar-los en ordre (del 1r al darrer).<br>Fes clic sobre un element seleccionat per eliminar-lo.</div>`;
+    html += '<div class="ord-items">';
+    remaining.forEach(it => {
+      const idx = q.items.indexOf(it);
+      html += `<div class="ord-item" onclick="addOrd(${idx})">
+        <span style="color:#88ff00;font-size:1.1em;">→</span>
+        <span>${it}</span>
+      </div>`;
+    });
+    q.items.filter(it => ordSel.includes(it)).forEach(it => {
+      html += `<div class="ord-item placed">
+        <span style="color:#555;">✓</span><span>${it}</span>
+      </div>`;
+    });
+    html += '</div>';
+
+    if (ordSel.length > 0) {
+      html += `<div class="ord-sel-title">Ordre seleccionat (fes clic per eliminar):</div>
+               <div class="ord-items">`;
+      ordSel.forEach((it,i) => {
+        html += `<div class="ord-sel-item" onclick="removeOrd(${i})">
+          <div class="ord-num">${i+1}</div>
+          <span style="flex:1">${it}</span>
+          <span style="color:#ff4444;font-size:.78em;margin-left:auto;">✕ eliminar</span>
+        </div>`;
+      });
+      html += '</div>';
+    }
+  }
+
+  html += '</div>'; // close q-card
+  document.getElementById('q-container').innerHTML = html;
+
+  if (q.type === 'curta' && ua !== null) {
+    document.getElementById('sa-inp').value = ua;
+  }
+}
+
+/* ────────────────────────────────────────────
+   ANSWER HANDLERS
+──────────────────────────────────────────── */
+function pickOpt(i) { answers[curQ] = i; renderQ(); }
+
+function pickTF(v)  { answers[curQ] = v; renderQ(); }
+
+function pickSA(v) {
+  const t = v.trim();
+  answers[curQ] = t.length >= 2 ? t : null;
+  document.getElementById('btn-next').disabled = answers[curQ] === null;
+}
+
+function addOrd(itemIdx) {
+  const q = activeQ[curQ];
+  ordSel.push(q.items[itemIdx]);
+  answers[curQ] = [...ordSel];
+  document.getElementById('btn-next').disabled = ordSel.length < q.items.length;
+  renderQ();
+}
+
+function removeOrd(idx) {
+  ordSel.splice(idx, 1);
+  answers[curQ] = ordSel.length > 0 ? [...ordSel] : null;
+  document.getElementById('btn-next').disabled = true;
+  renderQ();
+}
+
+/* ────────────────────────────────────────────
+   NAVIGATION
+──────────────────────────────────────────── */
+function nextQ() {
+  if (curQ < 19) { curQ++; renderQ(); }
+  else endGame();
+}
+
+/* ────────────────────────────────────────────
+   EVALUATION
+──────────────────────────────────────────── */
+function evalQ(q, ua) {
+  if (ua === null || ua === undefined) return false;
+  if (q.type === 'test') return ua === q.correct;
+  if (q.type === 'vf')   return ua === q.correct;
+  if (q.type === 'curta') {
+    const a = String(ua).toLowerCase().trim();
+    return q.correct.some(c => a.includes(c.toLowerCase()) || c.toLowerCase().includes(a));
+  }
+  if (q.type === 'ordre') {
+    if (!Array.isArray(ua) || ua.length !== q.correct.length) return false;
+    return q.correct.every((it,i) => it === ua[i]);
+  }
+  return false;
+}
+
+/* ────────────────────────────────────────────
+   END GAME
+──────────────────────────────────────────── */
+function endGame() {
+  stopTimer();
+
+  const correct = activeQ.filter((q,i) => evalQ(q, answers[i])).length;
+  const wrong   = 20 - correct;
+  const pct     = Math.round(correct/20*100);
+
+  const medal = pct>=90 ? '🏆' : pct>=70 ? '🥇' : pct>=50 ? '🥈' : '🥉';
+  const sub   = pct>=90 ? '🌟 Excel·lent! Ets un autèntic expert del cos humà!'
+              : pct>=70 ? '👏 Molt bé! Tens uns bons coneixements!'
+              : pct>=50 ? '📚 Suficient! Amb una mica més d\'estudi ho faràs perfecte!'
+              : '💪 Cal repassar els temes. No et rendisques!';
+
+  const lvlNames = { basic:'⭐ BÀSIC', medium:'⭐⭐ MITJÀ', advanced:'⭐⭐⭐ AVANÇAT' };
+
+  document.getElementById('r-medal').textContent   = medal;
+  document.getElementById('r-pct').textContent     = pct+'%';
+  document.getElementById('r-ok').textContent      = correct;
+  document.getElementById('r-ko').textContent      = wrong;
+  document.getElementById('r-time').textContent    = fmtTime(elapsed);
+  document.getElementById('r-student').textContent = `👤 ${playerName}  ·  ${lvlNames[selLevel]}`;
+  document.getElementById('r-sub').textContent     = sub;
+
+  // Ring colour
+  const ring = document.querySelector('.score-ring');
+  const pctEl = document.querySelector('.score-pct');
+  const col = pct>=70 ? '#00ffaa' : pct>=50 ? '#ffbb00' : '#ff4444';
+  ring.style.borderColor = col;
+  pctEl.style.color      = col;
+  ring.style.boxShadow   = `0 0 28px ${col}55`;
+
+  // Topics summary
+  const topics = [...new Set(activeQ.map(q=>q.topic))];
+  let tHtml = '';
+  topics.forEach(t => {
+    const tqs = activeQ.filter(q=>q.topic===t);
+    const tc  = tqs.filter(q => evalQ(q, answers[activeQ.indexOf(q)])).length;
+    const cls = tc===tqs.length ? 'ts-full' : tc===0 ? 'ts-zero' : 'ts-part';
+    tHtml += `<div class="topic-row">
+      <span class="topic-name">🔬 ${t}</span>
+      <span class="topic-score ${cls}">${tc}/${tqs.length}</span>
+    </div>`;
+  });
+  document.getElementById('r-topics').innerHTML = tHtml;
+
+  // Detail
+  const tl = { test:'Test', vf:'V/F', curta:'Curta', ordre:'Ordre' };
+  let dHtml = '';
+  activeQ.forEach((q,i) => {
+    const ok = evalQ(q, answers[i]);
+    dHtml += `<div class="detail-row">
+      <div class="detail-txt">
+        <strong>P${i+1} · ${q.topic} [${tl[q.type]}]</strong><br>
+        ${q.text.length>90 ? q.text.substring(0,90)+'…' : q.text}
+      </div>
+      <span class="${ok?'ico-ok':'ico-ko'}">${ok?'✅':'❌'}</span>
+    </div>`;
+  });
+  document.getElementById('r-detail').innerHTML = dHtml;
+
+  showScreen('results-screen');
+}
+
+/* ────────────────────────────────────────────
+   DOWNLOAD REPORT
+──────────────────────────────────────────── */
+function downloadReport() {
+  const correct = activeQ.filter((q,i) => evalQ(q, answers[i])).length;
+  const wrong   = 20 - correct;
+  const pct     = Math.round(correct/20*100);
+  const now     = new Date();
+  const dateStr = now.toLocaleDateString('ca-ES');
+  const timeStr = now.toLocaleTimeString('ca-ES');
+  const lvlNames = { basic:'BÀSIC (⭐)', medium:'MITJÀ (⭐⭐)', advanced:'AVANÇAT (⭐⭐⭐)' };
+  const tl = { test:'Tipus Test', vf:'Veritat o Fals', curta:'Resposta Curta', ordre:'Ordenar' };
+
+  let r = `====================================================
+  INFORME DE RESULTATS — COS HUMÀ CSI
+  Joc Educatiu de Biologia · 3r ESO
+====================================================
+
+  Alumne/a  :  ${playerName}
+  Nivell    :  ${lvlNames[selLevel]}
+  Data      :  ${dateStr}
+  Hora      :  ${timeStr}
+
+----------------------------------------------------
+  RESUM GENERAL
+----------------------------------------------------
+  Preguntes totals    :  20
+  Respostes encertades:  ${correct}  (${pct}%)
+  Respostes fallades  :  ${wrong}  (${100-pct}%)
+  Temps emprat        :  ${fmtTime(elapsed)}
+  Nota final          :  ${pct}%  — ${pct>=90?'Excel·lent':pct>=70?'Bé':pct>=50?'Suficient':'Insuficient'}
+
+----------------------------------------------------
+  RESULTATS PER TEMA
+----------------------------------------------------
+`;
+
+  const topics = [...new Set(activeQ.map(q=>q.topic))];
+  topics.forEach(t => {
+    const tqs = activeQ.filter(q=>q.topic===t);
+    const tc  = tqs.filter(q => evalQ(q, answers[activeQ.indexOf(q)])).length;
+    r += `  ${t.padEnd(30,' ')}:  ${tc}/${tqs.length}\n`;
+  });
+
+  r += `\n----------------------------------------------------
+  DETALL DE LES PREGUNTES
+----------------------------------------------------\n`;
+
+  activeQ.forEach((q,i) => {
+    const ok  = evalQ(q, answers[i]);
+    const ua  = answers[i];
+    let uaStr = '';
+    if      (ua === null)           uaStr = '(sense resposta)';
+    else if (q.type === 'test')     uaStr = q.opts[ua];
+    else if (q.type === 'vf')       uaStr = ua ? 'VERITAT' : 'FALS';
+    else if (q.type === 'curta')    uaStr = String(ua);
+    else if (q.type === 'ordre')    uaStr = Array.isArray(ua) ? ua.join(' → ') : String(ua);
+
+    r += `\nP${String(i+1).padStart(2,'0')}  [${ok?'ENCERTADA ✓':'FALLADA   ✗'}]  ${q.topic} · ${tl[q.type]}
+     Pregunta   : ${q.text.substring(0,100)}${q.text.length>100?'…':''}
+     Resposta   : ${uaStr}
+`;
+  });
+
+  r += `\n====================================================
+  Generat per Cos Humà CSI · Joc Educatiu 3r ESO
+====================================================`;
+
+  const blob = new Blob([r], {type:'text/plain;charset=utf-8'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = `informe_${playerName.replace(/\s+/g,'_')}_${selLevel}_${dateStr.replace(/\//g,'-')}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/* ────────────────────────────────────────────
+   RESTART
+──────────────────────────────────────────── */
+function restartGame() {
+  stopTimer();
+  curQ=0; elapsed=0; ordSel=[]; answers=new Array(20).fill(null);
+  selLevel=''; playerName='';
+  document.getElementById('pw-input').value   = '';
+  document.getElementById('pw-err').classList.add('hidden');
+  document.getElementById('name-input').value = '';
+  document.getElementById('level-err').classList.add('hidden');
+  ['basic','medium','advanced'].forEach(l =>
+    document.getElementById('lc-'+l).classList.remove('sel'));
+  showScreen('pw-screen');
+}
+</script>
+</body>
+</html>
